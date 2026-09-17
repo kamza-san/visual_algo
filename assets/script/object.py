@@ -35,3 +35,12 @@ class Object(pygame.sprite.Sprite):
 
         self.image = self.ori_image.copy()
         self.image.blit(text_surface, text_surface.get_rect(center=(self.rect.width // 2, self.rect.height // 2)))
+    def ch_image(self,ch_image):
+        if isinstance(ch_image, pygame.Surface):
+            self.image = pygame.transform.scale(ch_image,(self.rect.width,self.rect.height))
+        else:
+            surface = pygame.Surface((self.rect.width, self.rect.height))
+            surface.fill((ch_image[0],ch_image[1],ch_image[2]))
+            self.image = surface
+        text_surface = self.font.render(self.text, True, self.color)
+        self.image.blit(text_surface, text_surface.get_rect(center=(self.rect.width // 2, self.rect.height // 2)))

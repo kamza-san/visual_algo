@@ -27,7 +27,7 @@ def title(clock,screen,FPS,FONT,FONT2):
         sprites.update()
 
         if solving.click():
-            return
+            return "dijkstra"
         if lesson.click():
             return "lesson"
         if back.click():
