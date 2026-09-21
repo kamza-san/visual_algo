@@ -13,6 +13,8 @@ def change_node_color(node_obj, new_bg_color):
     node_obj.image.blit(txt_surf, txt_surf.get_rect(center=(node_obj.rect.width // 2, node_obj.rect.height // 2)))
 
 def get_edge(edges, u_idx, v_idx):
+    if u_idx is None or v_idx is None:
+        return None
     u_text = str(u_idx + 1)
     v_text = str(v_idx + 1)
     for e in edges:
@@ -28,6 +30,9 @@ def dijkstra(clock, screen, FPS, FONT):
     BLACK = (0, 0, 0)
     LINE_COLOR = (0, 120, 200)
     VISITED_COLOR = (100, 100, 100) 
+    GLOW_COLOR = (255, 230, 0)         
+    CONFIRMED_COLOR = (130, 130, 130)  
+    HIGHLIGHT_COLOR = (0, 255, 255)    
 
     sprites = pygame.sprite.Group()
 
@@ -64,27 +69,28 @@ def dijkstra(clock, screen, FPS, FONT):
         {0: 14, 2: 2, 4: 9}          
     ]
 
-    # --- 우선순위 큐 & 상태 초기화 ---
     distances = [float('inf')] * 6
     distances[0] = 0
     previous = [None] * 6
-    
     pq = []
-    heapq.heappush(pq, (0, 0))
     
-    # 색상을 결정할 동적 상태 변수들
-    visited = set()
-    evaluating_edges = set()
+    visited = set([0]) 
+    current_node = 0
+    change_node_color(nodes[0], VISITED_COLOR) 
 
-    state = "POP_QUEUE"
+    confirmed_edges = set()
+    
+    highlighted_node = None
+    highlighted_edge = None
+    min_dist_to_show = 0
+    current_highlight_color = HIGHLIGHT_COLOR 
+
+    token_pos = list(nodes[0].rect.center)
+    table_y = -350 
+
+    state = "ANIM_TABLE_DOWN"
     next_state = ""
     wait_start = pygame.time.get_ticks()
-    
-    current_node = 0
-    token_pos = list(nodes[0].rect.center)
-    target_pos = list(nodes[0].rect.center)
-    
-    table_y = -350 
 
     while True:
         for event in pygame.event.get():
@@ -94,59 +100,10 @@ def dijkstra(clock, screen, FPS, FONT):
 
         current_time = pygame.time.get_ticks()
 
-        # --- 1. 상태 머신(로직) ---
+        # --- 상태 머신 ---
         if state == "WAIT":
-            if current_time - wait_start >= 1000: 
+            if current_time - wait_start >= 1500:
                 state = next_state
-                wait_start = current_time
-
-        elif state == "POP_QUEUE":
-            evaluating_edges.clear() # 큐에서 새로 뽑기 전에 탐색 중이던 빨간 간선 초기화
-            popped = False
-            while pq:
-                curr_dist, u = heapq.heappop(pq)
-                if curr_dist > distances[u]:
-                    continue 
-                    
-                current_node = u
-                popped = True
-                visited.add(u) # 방문 확정
-                
-                p_node = previous[u]
-                if p_node is not None:
-                    token_pos = list(nodes[p_node].rect.center)
-                else:
-                    token_pos = list(nodes[u].rect.center)
-                
-                target_pos = list(nodes[u].rect.center)
-                state = "WAIT"
-                next_state = "MOVE_TOKEN"
-                wait_start = current_time
-                break
-                
-            if not popped:
-                state = "DONE"
-
-        elif state == "MOVE_TOKEN":
-            dx = target_pos[0] - token_pos[0]
-            dy = target_pos[1] - token_pos[1]
-            dist = math.hypot(dx, dy)
-            
-            if dist > 5:
-                token_pos[0] += (dx / dist) * 5
-                token_pos[1] += (dy / dist) * 5
-            else:
-                token_pos = list(target_pos)
-                change_node_color(nodes[current_node], VISITED_COLOR)
-                
-                # 목적지 도착 시, 다음 탐색할 이웃 간선들을 빨간색(Evaluating)으로 예약
-                for neighbor, weight in graph[current_node].items():
-                    if neighbor not in visited:
-                        e = get_edge(edges, current_node, neighbor)
-                        if e: evaluating_edges.add(e)
-
-                state = "WAIT"
-                next_state = "ANIM_TABLE_DOWN"
                 wait_start = current_time
 
         elif state == "ANIM_TABLE_DOWN":
@@ -158,7 +115,6 @@ def dijkstra(clock, screen, FPS, FONT):
                 wait_start = current_time
 
         elif state == "UPDATE_DISTANCES":
-            # 실제 우선순위 큐(PQ) 거리 갱신
             for neighbor, weight in graph[current_node].items():
                 if neighbor not in visited:
                     new_dist = distances[current_node] + weight
@@ -166,7 +122,6 @@ def dijkstra(clock, screen, FPS, FONT):
                         distances[neighbor] = new_dist
                         previous[neighbor] = current_node
                         heapq.heappush(pq, (new_dist, neighbor))
-            
             state = "WAIT"
             next_state = "ANIM_TABLE_UP"
             wait_start = current_time
@@ -175,65 +130,119 @@ def dijkstra(clock, screen, FPS, FONT):
             if table_y > -350:
                 table_y -= 15 
             else:
+                state = "PHASE2_FIND_MIN" 
+
+        elif state == "PHASE2_FIND_MIN":
+            popped = False
+            while pq:
+                curr_dist, u = heapq.heappop(pq)
+                if u in visited or curr_dist > distances[u]:
+                    continue 
+                
+                current_node = u
+                highlighted_node = current_node
+                highlighted_edge = get_edge(edges, previous[current_node], current_node)
+                min_dist_to_show = curr_dist
+                popped = True
+                break
+                
+            if popped:
+                current_highlight_color = HIGHLIGHT_COLOR 
                 state = "WAIT"
-                next_state = "POP_QUEUE"
+                next_state = "PHASE2_CHANGE_YELLOW"
                 wait_start = current_time
+            else:
+                state = "DONE"
+
+        elif state == "PHASE2_CHANGE_YELLOW":
+            current_highlight_color = GLOW_COLOR 
+            state = "WAIT"
+            next_state = "PHASE2_TELEPORT"
+            wait_start = current_time
+
+        elif state == "PHASE2_TELEPORT":
+            token_pos = list(nodes[current_node].rect.center)
+            
+            visited.add(current_node)
+            change_node_color(nodes[current_node], VISITED_COLOR)
+            
+            if highlighted_edge:
+                confirmed_edges.add(highlighted_edge)
+            
+            highlighted_node = None
+            highlighted_edge = None
+            
+            state = "WAIT"
+            next_state = "ANIM_TABLE_DOWN"
+            wait_start = current_time
 
 
-        # --- 2. 매 프레임 간선 색상 실시간 연산 ---
-        for e in edges:
-            e.change_color(LINE_COLOR) # 1) 일단 전부 기본색(파랑)으로 칠함
-
-        # 확정된 최단 경로 (방문 완료된 간선) -> 어두운 금색/주황색 계열로 표시
-        for v in visited:
-            if previous[v] is not None:
-                e = get_edge(edges, previous[v], v)
-                if e: e.change_color((200, 150, 0))
-
-        # 2) 큐(PQ)에 들어가 있는 간선 -> 노란색으로 빛나게 칠하기
-        pq_nodes = set(item[1] for item in pq)
-        for v in pq_nodes:
-            if v not in visited and previous[v] is not None:
-                e = get_edge(edges, previous[v], v)
-                if e: e.change_color((255, 255, 0))
-
-        # 3) 현재 체크 중인 간선 -> 큐 색깔을 덮고 제일 눈에 띄게 빨간색으로 칠하기
-        for e in evaluating_edges:
-            e.change_color(RED)
-
-
-        # --- 3. 화면 그리기 (순서가 매우 중요함) ---
-        screen.fill((85, 255, 85)) # 전체 배경
+        # --- 화면 그리기 ---
+        screen.fill((85, 255, 85)) 
         
-        # 3-1. 노드와 간선 먼저 그리기
-        sprites.update()
-        sprites.draw(screen)
+        # 1. 간선 색상 세팅
+        for e in edges:
+            color = LINE_COLOR
+            
+            if e in confirmed_edges:
+                color = CONFIRMED_COLOR
+                
+            is_candidate = False
+            if highlighted_node is not None:
+                for i in range(6):
+                    if i not in visited and distances[i] != float('inf'):
+                        if get_edge(edges, previous[i], i) == e:
+                            is_candidate = True
+                            break
+                            
+            if is_candidate:
+                if current_highlight_color == GLOW_COLOR and e == highlighted_edge:
+                    color = GLOW_COLOR
+                else:
+                    color = HIGHLIGHT_COLOR
 
-        # 3-2. 공(토큰) 그리기 (노드/간선 위, 지도 아래)
+            e.line_color = color
+
+        # 2. 스프라이트 그리기
+        sprites.update()
+        sprites.draw(screen) 
+
+        # 3. 노드 테두리 및 거리 텍스트 그리기
+        if highlighted_node is not None:
+            if current_highlight_color == HIGHLIGHT_COLOR:
+                for i in range(6):
+                    if i not in visited and distances[i] != float('inf'):
+                        target_rect = nodes[i].rect
+                        pygame.draw.rect(screen, HIGHLIGHT_COLOR, target_rect.inflate(12, 12), 4)
+                        
+                        info_txt = FONT.render(str(distances[i]), True, BLACK, HIGHLIGHT_COLOR)
+                        screen.blit(info_txt, (target_rect.centerx - info_txt.get_width() // 2, target_rect.top - 30))
+            else:
+                target_rect = nodes[highlighted_node].rect
+                pygame.draw.rect(screen, GLOW_COLOR, target_rect.inflate(16, 16), 5)
+                
+                info_txt = FONT.render(str(min_dist_to_show), True, BLACK, GLOW_COLOR)
+                screen.blit(info_txt, (target_rect.centerx - info_txt.get_width() // 2, target_rect.top - 30))
+
         if state != "DONE":
-            pygame.draw.circle(screen, (255, 200, 0), (int(token_pos[0]), int(token_pos[1])), 20)
+            pygame.draw.circle(screen, GLOW_COLOR, (int(token_pos[0]), int(token_pos[1])), 20)
             pygame.draw.circle(screen, BLACK, (int(token_pos[0]), int(token_pos[1])), 20, 3)
 
-        # 3-3. 회색 지도 상황판 그리기 (맨 나중에 그려서 공을 완벽히 덮음)
+        # 4. 지도 박스 그리기 (상단 텍스트 코드는 완전히 삭제됨)
         if table_y > -350:
             map_rect = pygame.Rect(40, table_y, 880, 260)
-            pygame.draw.rect(screen, (160, 160, 160), map_rect)    # 심플한 회색 판
-            pygame.draw.rect(screen, (100, 100, 100), map_rect, 5) # 어두운 회색 테두리
-            
-            title_txt = FONT.render(f"Distance Map (PQ: {len(pq)})", True, BLACK)
-            screen.blit(title_txt, (map_rect.centerx - title_txt.get_width() // 2, table_y + 20))
+            pygame.draw.rect(screen, (220, 220, 220), map_rect) 
             
             start_x = 40 + (880 - (6 * 130 - 10)) // 2 
-            start_y = table_y + 80
+            start_y = table_y + 40  # 텍스트가 사라진 만큼 위치를 살짝 위로 조정했습니다.
             for i in range(6):
                 bx = start_x + (i * 130)
-                pygame.draw.rect(screen, (200, 200, 200), (bx, start_y, 120, 140)) # 밝은 회색 박스
-                pygame.draw.rect(screen, (100, 100, 100), (bx, start_y, 120, 140), 2)
+                pygame.draw.rect(screen, (180, 180, 180), (bx, start_y, 120, 140))
                 
                 n_txt = FONT.render(f"Node {i+1}", True, BLACK)
                 screen.blit(n_txt, (bx + 60 - n_txt.get_width() // 2, start_y + 20))
                 
-                dist_str = str(distances[i]) if distances[i] != float('inf') else ""
+                dist_str = str(distances[i]) if distances[i] != float('inf') else "inf"
                 d_txt = FONT.render(dist_str, True, BLACK)
                 screen.blit(d_txt, (bx + 60 - d_txt.get_width() // 2, start_y + 70))
 
