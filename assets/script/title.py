@@ -8,7 +8,7 @@ from assets.script.button import Button
 def title(clock,screen,FPS,FONT,FONT2):
 
     sprites = pygame.sprite.Group()
-    solving = Button(330,150,300,75,screen,(200,200,200),(175,175,175),"공부하기",(0,0,0),FONT)
+    solving = Button(330,150,300,75,screen,(200,200,200),(175,175,175),"시각화 정보 시청",(0,0,0),FONT)
     sprites.add(solving)
     lesson = Button(330,275,300,75,screen,(200,200,200),(175,175,175),"다익스트라 알고리즘이란?",(0,0,0),FONT)
     sprites.add(lesson)
