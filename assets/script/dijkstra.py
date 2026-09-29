@@ -59,12 +59,9 @@ def dijkstra(clock, screen, FPS, FONT):
     sprites.add(*nodes.values())
 
     graph = {
-        'A': {'B': 7, 'C': 9, 'F': 14},
-        'B': {'A': 7, 'C': 10, 'D': 15},
-        'C': {'A': 9, 'B': 10, 'D': 11, 'F': 2},
-        'D': {'B': 15, 'C': 11, 'E': 6},
-        'E': {'D': 6, 'F': 9},
-        'F': {'A': 14, 'C': 2, 'E': 9}
+        'A': {'B': 7, 'C': 9, 'F': 14}, 'B': {'A': 7, 'C': 10, 'D': 15},
+        'C': {'A': 9, 'B': 10, 'D': 11, 'F': 2}, 'D': {'B': 15, 'C': 11, 'E': 6},
+        'E': {'D': 6, 'F': 9}, 'F': {'A': 14, 'C': 2, 'E': 9}
     }
 
     distances = {node: float('inf') for node in nodes}
@@ -80,7 +77,6 @@ def dijkstra(clock, screen, FPS, FONT):
     highlighted_edge = None
     min_dist_to_show = 0
     current_highlight_color = HIGHLIGHT_COLOR 
-
     token_pos = list(nodes['A'].rect.center)
     
     state = "WAIT"
@@ -94,6 +90,9 @@ def dijkstra(clock, screen, FPS, FONT):
                 sys.exit()
 
         current_time = pygame.time.get_ticks()
+
+        screen.fill((85, 255, 85)) 
+        sprites.update()
 
         if state == "DONE":
             return result(clock, screen, FPS, FONT, distances, previous)
@@ -111,7 +110,6 @@ def dijkstra(clock, screen, FPS, FONT):
                         distances[neighbor] = new_dist
                         previous[neighbor] = current_node
                         heapq.heappush(pq, (new_dist, neighbor))
-            
             state = "WAIT"
             next_state = "PHASE2_FIND_MIN"
             wait_start = current_time
@@ -120,9 +118,7 @@ def dijkstra(clock, screen, FPS, FONT):
             popped = False
             while pq:
                 curr_dist, u = heapq.heappop(pq)
-                if u in visited or curr_dist > distances[u]:
-                    continue 
-                
+                if u in visited or curr_dist > distances[u]: continue 
                 current_node = u
                 highlighted_node = current_node
                 highlighted_edge = get_edge(edges, previous[current_node], current_node)
@@ -148,14 +144,10 @@ def dijkstra(clock, screen, FPS, FONT):
             token_pos = list(nodes[current_node].rect.center)
             visited.add(current_node)
             
-            if current_node == 'A':
-                change_node_color(nodes[current_node], RED)
-            else:
-                change_node_color(nodes[current_node], VISITED_COLOR)
+            if current_node == 'A': change_node_color(nodes[current_node], RED)
+            else: change_node_color(nodes[current_node], VISITED_COLOR)
             
-            if highlighted_edge:
-                confirmed_edges.add(highlighted_edge)
-            
+            if highlighted_edge: confirmed_edges.add(highlighted_edge)
             highlighted_node = None
             highlighted_edge = None
             
@@ -163,12 +155,9 @@ def dijkstra(clock, screen, FPS, FONT):
             next_state = "UPDATE_DISTANCES"
             wait_start = current_time
 
-        screen.fill((85, 255, 85)) 
-        
         for e in edges:
             color = LINE_COLOR
-            if e in confirmed_edges:
-                color = CONFIRMED_COLOR
+            if e in confirmed_edges: color = CONFIRMED_COLOR
                 
             is_candidate = False
             if highlighted_node is not None:
@@ -177,15 +166,11 @@ def dijkstra(clock, screen, FPS, FONT):
                         if get_edge(edges, previous[n_key], n_key) == e:
                             is_candidate = True
                             break
-                            
             if is_candidate:
-                if current_highlight_color == GLOW_COLOR and e == highlighted_edge:
-                    color = GLOW_COLOR
-                else:
-                    color = HIGHLIGHT_COLOR
+                if current_highlight_color == GLOW_COLOR and e == highlighted_edge: color = GLOW_COLOR
+                else: color = HIGHLIGHT_COLOR
             e.line_color = color
 
-        sprites.update()
         sprites.draw(screen) 
 
         if highlighted_node is not None:
@@ -206,42 +191,31 @@ def dijkstra(clock, screen, FPS, FONT):
         pygame.draw.circle(screen, BLACK, (int(token_pos[0]), int(token_pos[1])), 20, 3)
 
         screen_w, screen_h = screen.get_size()
-        map_w = 370 
-        map_h = 90
-        map_x = screen_w - map_w - 20
-        map_y = screen_h - map_h - 20
-        
-        map_rect = pygame.Rect(map_x, map_y, map_w, map_h)
+        map_rect = pygame.Rect(screen_w - 390, screen_h - 110, 370, 90)
         pygame.draw.rect(screen, (220, 220, 220), map_rect) 
-        
-        start_x = map_x + 15
-        start_y = map_y + 10
-        
-        display_nodes = ['B', 'C', 'D', 'E', 'F']
-        for idx, n_key in enumerate(display_nodes):
-            bx = start_x + (idx * 70)
-            pygame.draw.rect(screen, (180, 180, 180), (bx, start_y, 60, 70))
-            
+        for idx, n_key in enumerate(['B', 'C', 'D', 'E', 'F']):
+            bx = screen_w - 375 + (idx * 70)
+            pygame.draw.rect(screen, (180, 180, 180), (bx, screen_h - 100, 60, 70))
             n_txt = FONT.render(n_key, True, BLACK)
-            screen.blit(n_txt, (bx + 30 - n_txt.get_width() // 2, start_y + 10))
-            
+            screen.blit(n_txt, (bx + 30 - n_txt.get_width() // 2, screen_h - 90))
             dist_str = str(distances[n_key]) if distances[n_key] != float('inf') else "inf"
             d_txt = FONT.render(dist_str, True, BLACK)
-            screen.blit(d_txt, (bx + 30 - d_txt.get_width() // 2, start_y + 40))
+            screen.blit(d_txt, (bx + 30 - d_txt.get_width() // 2, screen_h - 60))
 
         pygame.display.update()
         clock.tick(FPS)
-# --- 결과 화면 함수 ---
+
 def result(clock, screen, FPS, FONT, distances, previous):
-    RED = (230, 0, 0)
-    BLUE = (0, 100, 180)
-    WHITE = (255, 255, 255)
-    BLACK = (0, 0, 0)
-    LINE_COLOR = (0, 120, 200)
-    VISITED_COLOR = (100, 100, 100)
-    GLOW_COLOR = (255, 230, 0)
-    BTN_COLOR = (60, 70, 90)
-    BOX_BG_COLOR = (30, 35, 50) 
+    RED, BLUE, WHITE, BLACK = (230, 0, 0), (0, 100, 180), (255, 255, 255), (0, 0, 0)
+    LINE_COLOR, VISITED_COLOR = (0, 120, 200), (100, 100, 100)
+    GLOW_COLOR, BTN_COLOR, BOX_BG_COLOR = (255, 230, 0), (60, 70, 90), (30, 35, 50) 
+    
+    screen_w, screen_h = screen.get_size()
+    sprites = pygame.sprite.Group()
+
+    back_ground = Object(0, 0, screen_w, screen_h, screen, pygame.image.load("assets/image/result.png"), "", (200, 200, 200), FONT)
+    info_box = Object(screen_w // 2 - 150, 20, 300, 40, screen, BOX_BG_COLOR, "", GLOW_COLOR, FONT)
+    sprites.add(back_ground, info_box)
 
     nodes = {
         'A': Object(120, 360, 60, 60, screen, RED, "A", WHITE, FONT),
@@ -251,7 +225,8 @@ def result(clock, screen, FPS, FONT, distances, previous):
         'E': Object(620,  70, 60, 60, screen, VISITED_COLOR, "E", WHITE, FONT),
         'F': Object(180,  90, 60, 60, screen, VISITED_COLOR, "F", WHITE, FONT)
     }
-    
+    sprites.add(*nodes.values())
+
     edges = [
         Edge(nodes['A'], nodes['B'], 7, LINE_COLOR, BLACK, FONT),
         Edge(nodes['A'], nodes['C'], 9, LINE_COLOR, BLACK, FONT),
@@ -263,33 +238,22 @@ def result(clock, screen, FPS, FONT, distances, previous):
         Edge(nodes['D'], nodes['E'], 6, LINE_COLOR, BLACK, FONT),
         Edge(nodes['E'], nodes['F'], 9, LINE_COLOR, BLACK, FONT)
     ]
-    
-    node_group = pygame.sprite.Group(*nodes.values())
-    screen_w, screen_h = screen.get_size()
-    
-    info_box = Object(screen_w // 2 - 150, 20, 300, 40, screen, BOX_BG_COLOR, "", GLOW_COLOR, FONT)
 
     buttons = []
-    btn_width = 120
-    btn_height = 50
-    display_nodes = ['B', 'C', 'D', 'E', 'F']
-    start_x = (screen_w - (5 * btn_width + 4 * 20)) // 2
-    
-    for idx, n_key in enumerate(display_nodes): 
-        bx = start_x + idx * (btn_width + 20)
-        by = screen_h - 80
-        btn = Button(bx, by, btn_width, btn_height, screen, BTN_COLOR, GLOW_COLOR, f"Node {n_key}", WHITE, FONT)
-        
+    start_x = (screen_w - (5 * 120 + 4 * 20)) // 2
+    for idx, n_key in enumerate(['B', 'C', 'D', 'E', 'F']): 
+        btn = Button(start_x + idx * 140, screen_h - 80, 120, 50, screen, BTN_COLOR, GLOW_COLOR, f"Node {n_key}", WHITE, FONT)
         btn.image2.fill(GLOW_COLOR)
         t_surf = FONT.render(f"Node {n_key}", True, BLACK)
-        btn.image2.blit(t_surf, t_surf.get_rect(center=(btn_width // 2, btn_height // 2)))
-        buttons.append({"obj": btn, "target_node": n_key})
+        btn.image2.blit(t_surf, t_surf.get_rect(center=(60, 25)))
+        buttons.append({"obj": btn, "target": n_key})
+        sprites.add(btn)
 
-    exit_btn = Button(screen_w - 150, 20, 130, 40, screen, (180, 50, 50), RED, "To Title", WHITE, FONT)
-    selected_target = None
+    exit_btn = Button(screen_w - 150, 20, 130, 40, screen, (180, 50, 50), RED, "타이틀로", WHITE, FONT)
+    sprites.add(exit_btn)
     
-    # 전달해주신 배경 객체 선언
-    back_ground = Object(0, 0, 960, 540, screen, pygame.image.load("assets/image/result.png"), "", (200, 200, 200), FONT)
+    selected_target = None
+    path_edges = set()
 
     while True:
         for event in pygame.event.get():
@@ -297,26 +261,24 @@ def result(clock, screen, FPS, FONT, distances, previous):
                 pygame.quit()
                 sys.exit()
 
-        for b in buttons:
-            b["obj"].update()
-            if b["obj"].click():
-                selected_target = b["target_node"]
-            
-            if b["target_node"] == selected_target:
-                b["obj"].image = b["obj"].image2
+        screen.fill((40, 45, 60)) 
+        
+        sprites.update()
 
-        exit_btn.update()
         if exit_btn.click():
             return "title"
 
-        for n_key, n_obj in nodes.items():
-            if n_key == 'A':
-                change_node_color(n_obj, RED)
-            else:
-                change_node_color(n_obj, VISITED_COLOR)
+        for b in buttons:
+            if b["obj"].click():
+                selected_target = b["target"]
+            if b["target"] == selected_target:
+                b["obj"].image = b["obj"].image2 
 
-        path_edges = set()
-        
+        for n_key, n_obj in nodes.items():
+            if n_key == 'A': change_node_color(n_obj, RED)
+            else: change_node_color(n_obj, VISITED_COLOR)
+
+        path_edges.clear()
         if selected_target is not None:
             if distances.get(selected_target, float('inf')) == float('inf'):
                 info_box.ch_text("Unreachable")
@@ -325,41 +287,29 @@ def result(clock, screen, FPS, FONT, distances, previous):
                 while previous[curr] is not None:
                     prev = previous[curr]
                     e = get_edge(edges, prev, curr)
-                    if e:
-                        path_edges.add(e)
+                    if e: path_edges.add(e)
                     change_node_color(nodes[curr], GLOW_COLOR)
                     change_node_color(nodes[prev], GLOW_COLOR)
                     curr = prev
-                
-                info_box.ch_text(f"Distance: {distances[selected_target]}")
+                info_box.ch_text(f"거리: {distances[selected_target]}")
 
-        # --- 화면 렌더링 ---
-        # 1. 배경을 가장 먼저 그립니다 (이전 화면을 덮어씌움)
-        back_ground.update()
-        back_ground.draw(screen)
-
+        back_ground.draw(screen) 
         if selected_target is not None:
             info_box.draw(screen)
 
         for e in edges:
             color = GLOW_COLOR if e in path_edges else LINE_COLOR
             thick = 7 if e in path_edges else 3
-            
             pygame.draw.line(screen, color, e.start_node.rect.center, e.end_node.rect.center, thick)
             
-            mid_x = (e.start_node.rect.centerx + e.end_node.rect.centerx) // 2
-            mid_y = (e.start_node.rect.centery + e.end_node.rect.centery) // 2
-            
+            mid_x, mid_y = (e.start_node.rect.centerx + e.end_node.rect.centerx) // 2, (e.start_node.rect.centery + e.end_node.rect.centery) // 2
             txt_surf = FONT.render(str(e.weight), True, BLACK)
             txt_rect = txt_surf.get_rect(center=(mid_x, mid_y))
             pygame.draw.rect(screen, WHITE, txt_rect)
             screen.blit(txt_surf, txt_rect)
 
-        node_group.draw(screen)
-        
-        for b in buttons:
-            b["obj"].draw(screen)
-            
+        for obj in nodes.values(): obj.draw(screen)
+        for b in buttons: b["obj"].draw(screen)
         exit_btn.draw(screen)
 
         pygame.display.update()
