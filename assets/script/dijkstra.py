@@ -20,6 +20,17 @@ def get_edge(edges, u, v):
            (e.start_node.text == v and e.end_node.text == u):
             return e
     return None
+def darken_image_overlay(surface, amount):
+
+    darkened = surface.copy()
+
+    dark_overlay = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+
+    dark_overlay.fill((0, 0, 0, amount)) 
+
+    darkened.blit(dark_overlay, (0, 0))
+    
+    return darkened
 
 def dijkstra(clock, screen, FPS, FONT):
     RED = (230, 0, 0)
@@ -82,6 +93,12 @@ def dijkstra(clock, screen, FPS, FONT):
     state = "WAIT"
     next_state = "UPDATE_DISTANCES"
     wait_start = pygame.time.get_ticks()
+
+    back_ground = Object(0, 0, 960, 540, screen, darken_image_overlay(pygame.image.load("assets/image/jungle.png"),128), "", (200, 200, 200), FONT)
+
+    pygame.mixer.music.stop()
+    pygame.mixer.music.load("assets/sound/mainbgm.mp3")
+    pygame.mixer.music.play(-1)
 
     while True:
         for event in pygame.event.get():
@@ -170,7 +187,8 @@ def dijkstra(clock, screen, FPS, FONT):
                 if current_highlight_color == GLOW_COLOR and e == highlighted_edge: color = GLOW_COLOR
                 else: color = HIGHLIGHT_COLOR
             e.line_color = color
-
+        
+        back_ground.draw(screen) 
         sprites.draw(screen) 
 
         if highlighted_node is not None:
@@ -254,6 +272,10 @@ def result(clock, screen, FPS, FONT, distances, previous):
     
     selected_target = None
     path_edges = set()
+
+    pygame.mixer.music.stop()
+    aris_pan = pygame.mixer.Sound("assets/sound/aris-pan-paka-pan.mp3")
+    aris_pan.play()
 
     while True:
         for event in pygame.event.get():

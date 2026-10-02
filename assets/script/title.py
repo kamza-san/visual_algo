@@ -14,8 +14,14 @@ def title(clock,screen,FPS,FONT,FONT2):
     sprites.add(lesson)
     back = Button(330,400,300,75,screen,(200,200,200),(175,175,175),"나가기",(0,0,0),FONT)
     sprites.add(back)
-    name = Object(0,0,450,100,screen,(85,225,85),"다익스트라에 대해서...",(0,0,0),FONT2)
+    name = Object(0,0,300,100,screen,(85,225,85),"정글탐험",(0,0,0),FONT2)
     sprites.add(name)
+    name = Object(475,130,600,425,screen,pygame.image.load("assets/image/ricemonkeys.png"),"",(0,0,0),FONT2)
+    sprites.add(name)
+
+    pygame.mixer.music.stop()
+    pygame.mixer.music.load("assets/sound/title.mp3")
+    pygame.mixer.music.play(-1)
 
     while True:
         for event in pygame.event.get():
